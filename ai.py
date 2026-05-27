@@ -1,6 +1,7 @@
 from constants import *
 from maps import Maps
 import random
+import copy
 
 class BomberAI:
     def __init__(self,player,difficulty='baseline'):
@@ -45,71 +46,114 @@ class RandomAI(BomberAI):
             return None
         return random.choice(legal_actions)
 
+
 class BaselineAI(BomberAI):
-    def __init__(self,player):
-        super().__init__(player,'baseline')
+    def __init__(self, player):
+        super().__init__(player, 'baseline')
         self.name = 'BaselineAI'
+
+    def get_danger_positions(self, maps):
+        """辅助函数：计算当前地图上所有炸弹和怪物的威胁区域"""
+        danger = set()
+        # 1. 炸弹威胁区
+        for (bx, by), t in maps.bomb_timers.items():
+            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)]:
+                for step in range(BOMB_RANGE + 1):
+                    if dx == 0 and dy == 0 and step > 0: break
+                    nx, ny = bx + dx * step, by + dy * step
+                    if 0 <= nx < maps.size and 0 <= ny < maps.size:
+                        danger.add((nx, ny))
+                        # 如果扫到铁墙或木箱，该方向后续不再延伸（根据 maps.py 的爆炸逻辑）
+                        cell = maps.cell_items(maps.maps[nx][ny])
+                        if IRON in cell or WOOD in cell:
+                            break
+
+        # 2. 怪物威胁区（怪物及其邻近格）
+        for i in range(maps.size):
+            for j in range(maps.size):
+                if maps.has_item(maps.maps[i][j], MONSTER):
+                    danger.add((i, j))
+                    for dx, dy in DIRECTIONS:
+                        nx, ny = i + dx, j + dy
+                        if 0 <= nx < maps.size and 0 <= ny < maps.size:
+                            danger.add((nx, ny))
+        return danger
 
     def manipulate(self, maps):
         legal_actions = self.valid_actions(maps)
         if not legal_actions:
-            return 6  # 不动
+            return 6
 
         my_pos = maps.find_fairy(self.player)
         enemy_pos = maps.find_fairy(self.opponent)
+        if not my_pos: return 6
 
-        #如果敌人在一条直线上（可炸）→ 放炸弹
-        if enemy_pos and my_pos:
-            if my_pos[0] == enemy_pos[0]:  # 同一行
-                if abs(my_pos[1] - enemy_pos[1]) <= BOMB_RANGE:
-                    if 5 in legal_actions:
-                        return 5
-            if my_pos[1] == enemy_pos[1]:  # 同一列
-                if abs(my_pos[0] - enemy_pos[0]) <= BOMB_RANGE:
-                    if 5 in legal_actions:
-                        return 5
+        # 获取所有危险位置
+        danger_positions = self.get_danger_positions(maps)
 
-        #躲怪物
-        monster_positions = []
-        for i in range(maps.size):
-            for j in range(maps.size):
-                if maps.has_item(maps.maps[i][j], MONSTER):
-                    monster_positions.append((i, j))
-
-        # 如果怪物离得太近（1步以内），避开怪物
-        danger_positions = set()
-        for monster_pos in monster_positions:
-            for dx, dy in DIRECTIONS:
-                nx, ny = monster_pos[0] + dx, monster_pos[1] + dy
-                if 0 <= nx < maps.size and 0 <= ny < maps.size:
-                    danger_positions.add((nx, ny))
-
-        # 如果玩家在怪物的攻击范围内，选择躲避
+        # --- 策略 1：生存第一 (避险) ---
         if my_pos in danger_positions:
-            for action_id, direction in enumerate(DIRECTIONS, start=1):
-                if action_id in legal_actions:
-                    nx = my_pos[0] + direction[0]
-                    ny = my_pos[1] + direction[1]
+            # 寻找能逃离危险区的动作
+            safe_moves = []
+            for action_id in legal_actions:
+                if action_id in [1, 2, 3, 4]:  # 移动指令
+                    direction = DIRECTIONS[action_id - 1]
+                    nx, ny = my_pos[0] + direction[0], my_pos[1] + direction[1]
                     if (nx, ny) not in danger_positions:
-                        return action_id
-        #躲炸弹（如果附近有炸弹）
-        danger_positions = set()
-        for (bx, by), t in maps.bomb_timers.items():
-            # 爆炸范围（十字）
-            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)]:
-                for step in range(BOMB_RANGE + 1):
-                    nx, ny = bx + dx * step, by + dy * step
-                    if 0 <= nx < maps.size and 0 <= ny < maps.size:
-                        danger_positions.add((nx, ny))
+                        safe_moves.append(action_id)
 
-        if my_pos in danger_positions:
-            # 找一个安全方向
-            for action_id, direction in enumerate(DIRECTIONS, start=1):
-                if action_id in legal_actions:
-                    nx = my_pos[0] + direction[0]
-                    ny = my_pos[1] + direction[1]
-                    if (nx, ny) not in danger_positions:
-                        return action_id
+            if safe_moves:
+                return random.choice(safe_moves)
 
-        #fallback：随机
+        # --- 策略 2：进攻预判 (放炸弹) ---
+        # 只有在自己当前不在危险区，且有炸弹可放时才考虑
+        if 5 in legal_actions and my_pos not in danger_positions:
+            can_hit = False
+            # 检查敌人是否在十字范围内
+            if enemy_pos:
+                dist_x = abs(my_pos[0] - enemy_pos[0])
+                dist_y = abs(my_pos[1] - enemy_pos[1])
+                if (my_pos[0] == enemy_pos[0] and dist_y <= BOMB_RANGE) or \
+                        (my_pos[1] == enemy_pos[1] and dist_x <= BOMB_RANGE):
+                    can_hit = True
+
+            if can_hit:
+                # 【关键点】安全校验：如果放了炸弹，我能跑掉吗？
+                # 模拟放弹后的新危险区（假设炸弹已放下）
+                future_danger = danger_positions.copy()
+                for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)]:
+                    for step in range(BOMB_RANGE + 1):
+                        nx, ny = my_pos[0] + dx * step, my_pos[1] + dy * step
+                        if 0 <= nx < maps.size and 0 <= ny < maps.size:
+                            future_danger.add((nx, ny))
+
+                # 检查是否有逃生路径
+                can_escape = False
+                for action_id in legal_actions:
+                    if action_id in [1, 2, 3, 4]:
+                        direction = DIRECTIONS[action_id - 1]
+                        nx, ny = my_pos[0] + direction[0], my_pos[1] + direction[1]
+                        if (nx, ny) not in future_danger:
+                            can_escape = True
+                            break
+
+                if can_escape:
+                    return 5
+
+        # --- 策略 3：谨慎移动 ---
+        # 即使是随机移动，也要尽量避开危险区
+        truly_safe_actions = []
+        for action_id in legal_actions:
+            if action_id in [1, 2, 3, 4]:
+                direction = DIRECTIONS[action_id - 1]
+                nx, ny = my_pos[0] + direction[0], my_pos[1] + direction[1]
+                if (nx, ny) not in danger_positions:
+                    truly_safe_actions.append(action_id)
+            elif action_id == 6 and my_pos not in danger_positions:
+                truly_safe_actions.append(6)
+
+        if truly_safe_actions:
+            return random.choice(truly_safe_actions)
+
+        # 实在没地方去，原地待命或听天由命
         return random.choice(legal_actions)

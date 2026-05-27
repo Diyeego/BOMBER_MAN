@@ -1,78 +1,77 @@
-# 炸弹人策略博弈游戏 (课程设计 - 第一阶段)
+# 炸弹人策略博弈游戏
 
-本项目是基于 Python 实现的炸弹人（Bomberman）策略博弈游戏。项目采用面向对象建模，完整实现了游戏规则引擎、两种交互模式（命令行与 GUI）具备基础避险能力的 Baseline AI和随机行动的Random AI。
-
----
+本项目是 Python 实现的炸弹人（Bomberman）双人对抗游戏，包含第一阶段的规则引擎、命令行/图形界面、基础 AI，以及第二阶段的搜索 AI、Alpha-Beta 剪枝、benchmark 数据统计和 DeepSeek LLM 对战接口。
 
 ## 1. 环境依赖
 
-* **Python 版本**: 3.8+
-* **核心依赖**: `pygame` (用于图形化展示)
+建议使用 Python 3.8+，在 PyCharm 或 Conda 虚拟环境中运行。
 
-**快速安装依赖**:
-```bash
-pip install pygame
-```
-
-## 2. 运行指南
-
-本项目提供两种游玩/演示模式。根据课程要求，建议优先通过 GUI 模式进行功能验收。
-
-### 🎨 模式 A：图形界面模式 (GUI) 
-
-该模式提供包含贴图，炸弹爆炸的完整的视觉动画、菜单交互及 AI 决策可视化。
-
-**启动命令：**
+常用依赖：
 
 ```bash
-python run_gameui.py
+pip install pygame matplotlib numpy requests
 ```
 
-**操作方式：**
+其中：
 
-- `W / A / S / D`：移动控制
-- `Space`（空格）：放置炸弹
-- `E`：原地待命（跳过当前回合）
+- `pygame`：运行图形界面；
+- `matplotlib` / `numpy`：生成 benchmark 图表；
+- `requests`：调用 DeepSeek API。
 
-### 💻 模式 B：命令行模式 (CLI) —— 基础要求
+## 2. 运行游戏
 
-该模式在终端以 ASCII 字符展示地图，适合逻辑验证。
-
-**启动命令：**
+项目主入口为：
 
 ```bash
 python game.py
 ```
 
-**操作方式：**
+启动后可以选择：
 
-根据控制台提示输入数字（`1-6`）选择动作方向。
+- 命令行模式：在终端中输入 `1-6` 执行动作；
+- 图形界面模式：使用 Pygame 界面进行游戏和 AI 对战。
 
-## 3.项目环境依赖
+图形界面基本操作：
 
-项目使用pycharm结合conda开发，建议使用 Conda 创建虚拟环境运行：
-1. 创建环境：
-```bash 
-conda create -n bomberman python=3.9
-```
-2. 激活环境：
+- `W / A / S / D`：移动；
+- `Space`：放炸弹；
+- `E`：原地等待；
+- `R`：重新开始；
+- `Esc`：返回菜单。
+
+## 3. 运行实验数据
+
+第二阶段的自动对战与数据表由 `benchmark.py` 生成：
+
 ```bash
-conda activate bomberman
-```
-3. 安装依赖：
-```bash
-pip install -r requirements.txt
+python benchmark.py
 ```
 
-## 4. 项目架构说明
+运行后可选择快速综合测试、自定义 AI 对战或搜索深度测试。生成的图表和报告会保存到输出文件夹中。当前报告中使用的数据已整理在 `test_data/` 下：
 
-项目代码遵循模块化设计，方便后续第二阶段 AI 算法的接入：
+- `round1_before_attack_tuning`：加强攻击性前的第一轮数据；
+- `round2_after_attack_tuning`：加强搜索 AI 攻击性后的第二轮数据；
+- `round3_llm_deepseek_chat`：接入 DeepSeek 后的 LLM 对战数据。
 
-- `run_gameui.py`：项目 GUI 启动入口。
-- `game.py`：游戏主逻辑控制类（Controller）及 CLI 启动入口。
-- `maps.py`：核心规则引擎（Model）。负责地图生成、炸弹链式爆炸逻辑、怪物移动算法。
-- `ai.py`：策略调度器。实现了 `RandomAI` 和具备危险感知能力的 `BaselineAI`。
-- `ui.py`：界面渲染引擎（View）。基于 Pygame 实现，包含爆炸特效渲染。
-- `constants.py`：存储全局常量（地图尺寸、爆炸威力、物体编号等）。
-- `fonts/`：存放中文字体文件。
-- `assets/`：存放游戏贴图文件。（含有大笑奶龙，如有不适致歉）
+## 4. DeepSeek API 配置
+
+项目不会内置真实 API Key。若要运行 DeepSeekAI，请任选一种方式提供 key：
+
+1. 设置环境变量 `DEEPSEEK_API_KEY`；
+2. 在项目根目录新建 `deepseek_key.txt`，文件中只写一行自己的 key。
+
+提交版本中可以保留空的 `deepseek_key.txt` 作为提示文件。没有 key 时，传统 AI 和搜索 AI 仍可正常运行，LLM 对战会跳过或无法创建。
+
+## 5. 项目结构
+
+- `game.py`：游戏主入口，支持命令行和 GUI 模式。
+- `ui.py`：Pygame 图形界面。
+- `maps.py`：地图、炸弹、怪物、胜负判定等规则引擎。
+- `ai.py`：`RandomAI` 与 `BaselineAI`。
+- `search_AI.py`：基础 Minimax 搜索 AI。
+- `search_opt_ai.py`：带 Alpha-Beta 剪枝、候选排序和启发式优化的搜索 AI。
+- `LLM__ai.py`：DeepSeek LLM 对手接口。
+- `benchmark.py`：自动对战、数据统计和图表生成脚本。
+- `Reporter.md`：实验报告。
+- `test_data/`：报告中引用的实验数据和图片。
+- `assets/`、`fonts/`：图形资源和字体文件。

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+test_results/
+test_results_smoke/
+deepseek_key.txt

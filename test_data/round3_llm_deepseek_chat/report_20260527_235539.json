@@ -1,0 +1,66 @@
+{
+  "timestamp": "2026-05-27T23:55:42.185617",
+  "config": {
+    "num_maps": 2,
+    "map_seeds": [
+      0,
+      1
+    ]
+  },
+  "battles": [
+    {
+      "battle": "DeepSeekAI_vs_OptimizedAI",
+      "ai1": "DeepSeekAI",
+      "ai2": "OptimizedAI",
+      "total_games": 2,
+      "wins_p1": 2,
+      "wins_p2": 0,
+      "draws": 0,
+      "win_rate_p1": 100.0,
+      "win_rate_p2": 0.0,
+      "draw_rate": 0.0,
+      "avg_turns": 10.0,
+      "ai1_avg_nodes": 0,
+      "ai2_avg_nodes": 164.5,
+      "ai1_avg_time_ms": 1112.5367785779029,
+      "ai2_avg_time_ms": 30.229025025619194,
+      "ai1_avg_depth": 0,
+      "ai2_avg_depth": 1.0,
+      "ai1_avg_tokens": 508.875,
+      "ai2_avg_tokens": 0,
+      "ai1_llm_success_rate": 100.0,
+      "ai2_llm_success_rate": 0,
+      "ai1_llm_illegal_rate": 0.0,
+      "ai2_llm_illegal_rate": 0,
+      "ai1_llm_fallback_rate": 0.0,
+      "ai2_llm_fallback_rate": 0
+    },
+    {
+      "battle": "DeepSeekAI_vs_BaselineAI",
+      "ai1": "DeepSeekAI",
+      "ai2": "BaselineAI",
+      "total_games": 2,
+      "wins_p1": 0,
+      "wins_p2": 0,
+      "draws": 2,
+      "win_rate_p1": 0.0,
+      "win_rate_p2": 0.0,
+      "draw_rate": 100.0,
+      "avg_turns": 40.0,
+      "ai1_avg_nodes": 0,
+      "ai2_avg_nodes": 0,
+      "ai1_avg_time_ms": 1031.3577300112229,
+      "ai2_avg_time_ms": 0,
+      "ai1_avg_depth": 0,
+      "ai2_avg_depth": 0,
+      "ai1_avg_tokens": 504.5,
+      "ai2_avg_tokens": 0,
+      "ai1_llm_success_rate": 100.0,
+      "ai2_llm_success_rate": 0,
+      "ai1_llm_illegal_rate": 0.0,
+      "ai2_llm_illegal_rate": 0,
+      "ai1_llm_fallback_rate": 0.0,
+      "ai2_llm_fallback_rate": 0
+    }
+  ]
+}

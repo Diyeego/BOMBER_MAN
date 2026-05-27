@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-05-27T14:06:30.091611",
+  "config": {
+    "num_maps": 1,
+    "map_seeds": [
+      0
+    ]
+  },
+  "battles": [
+    {
+      "battle": "smoke",
+      "ai1": "OptimizedAI",
+      "ai2": "BaselineAI",
+      "total_games": 1,
+      "wins_p1": 0,
+      "wins_p2": 0,
+      "draws": 1,
+      "win_rate_p1": 0.0,
+      "win_rate_p2": 0.0,
+      "draw_rate": 100.0,
+      "avg_turns": 200.0,
+      "ai1_avg_nodes": 870.0,
+      "ai2_avg_nodes": 0,
+      "ai1_avg_time_ms": 10.906733996234834,
+      "ai2_avg_time_ms": 0,
+      "ai1_avg_depth": 2.0,
+      "ai2_avg_depth": 0,
+      "ai1_avg_tokens": 0,
+      "ai2_avg_tokens": 0,
+      "ai1_llm_success_rate": 0,
+      "ai2_llm_success_rate": 0,
+      "ai1_llm_illegal_rate": 0,
+      "ai2_llm_illegal_rate": 0
+    }
+  ]
+}
